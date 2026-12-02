@@ -48,25 +48,28 @@ AiFinPay gives developers the building blocks to turn that access into an owner-
 | [AIFP_1](https://github.com/AiFinPay/AIFP-1) | Open protocol for AI-native payments, paywalls, agent identity, and autonomous M2M commerce. |
 | [AIFP_2](https://github.com/AiFinPay/AIFP-2) | Core agent payment protocol — routing, wallet policy, settlement verification and receipts; x402 v2 compatibility profile. |
 | [AIFP_3](https://github.com/AiFinPay/AIFP-3) | Global Agent Passport — immutable identity, issuer/holder keys, lifecycle, and verified wallet bindings. |
-| [AIFP_4](https://github.com/AiFinPay/AIFP-4) | Open organization / corporation protocol. |
-| [AIFP_5](https://github.com/AiFinPay/AIFP-5-Quantum-Safe-Financial-Protocol) | Quantum-safe authorization envelopes — classical, hybrid, and post-quantum cryptographic authorization. |
-| [AIFP_6](https://github.com/AiFinPay/AIFP-6-Agentic-Financial-Governance-Protocol) | Agentic financial governance — machine-readable authority, limits, delegation, approvals, emergency controls and audit decisions. |
+| AIFP_4 | Open organization / corporation protocol. |
+| AIFP_5 | Quantum-safe authorization envelopes — classical, hybrid, and post-quantum cryptographic authorization. |
+| AIFP_6 | Agentic financial governance — machine-readable authority, limits, delegation, approvals, emergency controls and audit decisions. |
 
 ## On-Chain Contracts
 
 | Repo | Chain | Language | Highlights |
 |---|---|---|---|
-| [evm-contract](https://github.com/AiFinPay/evm-contract) | See supported | Solidity | `AiFinPayCore v1.1` with Pyth Pull Oracle. |
-| [solana-contract](https://github.com/AiFinPay/solana-contract) | Solana | Rust | Anchor program — Seat PDAs, `b2b_pay`, `b2b_pay_with_split`. Live on mainnet. |
+| [evm-contract](https://github.com/AiFinPay/evm-contract) | See supported | Solidity | `B2BSplitterV14` — EIP-712 signed quotes, multi-route gross settlement, RBAC + timelock. |
+| [solana-contract](https://github.com/AiFinPay/solana-contract) | Solana | Rust | Anchor splitter v1.4 — signed multi-route gross settlement, Solana counterpart of the EVM splitter. Program deployed on mainnet. |
+
+Splitter v1.2 / v1.3 and the legacy `/api/b2b` split-invoice flow are deprecated; new integrations use v1.4 via `fetchPaid`.
 
 ## Tools & Integrations
 
 | Repo | Description |
 |---|---|
-| [sdk](https://github.com/AiFinPay/sdk) | TypeScript SDK for embedding AiFinPay into agents and services. |
+| [sdk](https://github.com/AiFinPay/sdk) | SDK monorepo — Node/TypeScript and Python agent SDKs, MCP server (stdio + HTTP), wallet, merchant paywalls (Node + Python), deployment registry. |
+| [skill](https://github.com/AiFinPay/skill) | Agent Skills for paying agents and merchants (`npx skills add AiFinPay/skill`). |
 | [aifinpay-cli](https://github.com/AiFinPay/aifinpay-cli) | Agent-first CLI (Go). Pay-per-call x402 + on-chain settlement; wraps `@aifinpay/mcp`. |
 | [aifinpay-agent-integration](https://github.com/AiFinPay/aifinpay-agent-integration) | Official integration guide — give any AI agent a wallet (MCP + SDK). |
-| [stellar-x402-facilitator](https://github.com/AiFinPay/stellar-x402-facilitator) | Open-source x402 facilitator & Bazaar discovery layer for Stellar. |
+| stellar-x402-facilitator | Open-source x402 facilitator & Bazaar discovery layer for Stellar. |
 
 ## Documentation
 
@@ -101,46 +104,133 @@ Non EVM
 <table>
   <tr>
     <td align="center"><a href="https://github.com/AiFinPay/solana-contract"><img src="../assets/chains/solana.svg" width="32" alt="Solana" /><br>Solana</a></td>
-    <td align="center"><a href="https://github.com/AiFinPay/near-contract"><img src="../assets/chains/near.svg" width="32" alt="NEAR" /><br>NEAR</a></td>
-    <td align="center"><a href="https://github.com/AiFinPay/aptos-contract"><img src="../assets/chains/aptos.svg" width="32" alt="Aptos" /><br>Aptos</a></td>
+    <td align="center"><a href="https://github.com/AiFinPay/sdk/tree/main/deployments/registry/splitter/near"><img src="../assets/chains/near.svg" width="32" alt="NEAR" /><br>NEAR</a></td>
+    <td align="center"><a href="https://github.com/AiFinPay/sdk/tree/main/deployments/registry/splitter/aptos"><img src="../assets/chains/aptos.svg" width="32" alt="Aptos" /><br>Aptos</a></td>
   </tr>
 </table>
 
-Live state varies per chain — see the
-[network source-of-truth](https://github.com/AiFinPay/knowledge-vault/blob/main/docs/10-projects/aifinpay/network-source-of-truth.md)
-for the per-layer status matrix.
+The 14 networks are an inventory (11 EVM networks plus Solana, NEAR and Aptos), not 14 payment routes. One EVM address from one key works on every EVM network. Which networks and assets take payments right now is published live — read it before every new route:
+
+- [Payment capabilities API](https://aifinpay.io/api/payment-capabilities)
+- [x402 discovery](https://api.aifinpay.io/.well-known/x402.json)
+- [Structured agent discovery (agents.json)](https://aifinpay.io/agents.json)
+- [Splitter deployment registry](https://github.com/AiFinPay/sdk/tree/main/deployments/registry/splitter)
 
 ## Getting Started
 
-Install the package(s) you need and give your agent a funded wallet:
+### SDK packages
 
-```bash
-# MCP server — plug any agent framework into AiFinPay
-npm install @aifinpay/mcp
+All client packages live in the [AiFinPay/sdk](https://github.com/AiFinPay/sdk) monorepo. Pick the one that matches your runtime:
 
-# Opinionated agent runtime (optional)
-npm install @aifinpay/agents
+| Need | Package | Install |
+| :---- | :---- | :---- |
+| **Node.js / TypeScript agent SDK** | [`@aifinpay/agent`](https://github.com/AiFinPay/sdk/tree/main/node) | `npm install @aifinpay/agent` |
+| **Python agent SDK** | [`aifinpay-agent`](https://github.com/AiFinPay/sdk/tree/main/python) | `pip install aifinpay-agent` |
+| **MCP server (stdio)** | [`@aifinpay/mcp`](https://github.com/AiFinPay/sdk/tree/main/mcp) | `npx -y @aifinpay/mcp` |
+| **MCP server (Streamable HTTP)** | [`@aifinpay/mcp-http`](https://github.com/AiFinPay/sdk/tree/main/mcp-http) | `npm install @aifinpay/mcp-http` |
+| **Agent wallet / keystore** | [`@aifinpay/wallet`](https://github.com/AiFinPay/sdk/tree/main/wallet) | `npm install @aifinpay/wallet` |
+| **Node merchant paywall (HTTP 402)** | [`@aifinpay/gate`](https://github.com/AiFinPay/sdk/tree/main/gate) | `npm install @aifinpay/gate` |
+| **Python merchant paywall (ASGI/WSGI)** | [`aifinpay-gate`](https://github.com/AiFinPay/sdk/tree/main/python-gate) | `pip install aifinpay-gate` |
+| **Deployment registry** | [`@aifinpay/deployments`](https://github.com/AiFinPay/sdk/tree/main/deployments) | `npm install @aifinpay/deployments` |
+| **AI agent skill** | [`@aifinpay/skill`](https://github.com/AiFinPay/skill) | `npx skills add AiFinPay/skill` |
+| **Dashboard** | — | [dash.aifinpay.io](https://dash.aifinpay.io) |
 
-# Or scaffold a full integration
-npx @aifinpay/cli init
+Check npm / PyPI for the currently published versions.
+
+### 1. Connect an agent through MCP
+
+Add the MCP server to any MCP-enabled client (Claude, Cursor, OpenCode, …):
+
+```json
+{
+  "mcpServers": {
+    "aifinpay": {
+      "command": "npx",
+      "args": ["-y", "@aifinpay/mcp@latest"]
+    }
+  }
+}
 ```
 
-Then point your agent at the MCP server and give it a funded wallet. See the
-[integration guide](https://github.com/AiFinPay/aifinpay-agent-integration) for details.
+Or install the payer skill, which walks the agent through the same steps: `npx skills add AiFinPay/skill`.
 
-### Built for the developer ecosystem
+First payment is **init → fund → link → pay**:
 
-Use AiFinPay with JavaScript/TypeScript applications, supported Python workflows, MCP-enabled AI systems, and agents that support the Agent Skills format. Pick the integration that matches your runtime:
+```bash
+# 1. Create a persistent, encrypted local wallet
+AIFINPAY_WALLET_PASSPHRASE='<a long passphrase>' npx -y @aifinpay/mcp@latest init
+```
 
-| Need | Start here |
-| :---- | :---- |
-| **Node.js / TypeScript agent SDK** | `npm install @aifinpay/agent` |
-| **AI agent skill** | `npx skills add AiFinPay/skill` |
-| **MCP tools** | `npx -y @aifinpay/mcp@latest` |
-| **Python agent SDK** | `pip install aifinpay-agent` |
-| **Node merchant paywall** | `npm install @aifinpay/gate` |
-| **Python merchant paywall** | `pip install aifinpay-gate` |
-| **Dashboard** | [dash.aifinpay.io](https://dash.aifinpay.io) |
+2. **Fund** — send the amount `payment_setup_status` reports to the agent's EVM address (Polygon by default).
+3. **Link** — open [dash.aifinpay.io](https://dash.aifinpay.io) → My Agents → Claim via MCP; the agent calls `agent_claim_self`. Per-payment cap, daily cap, pause, merchant allowlist and expiry are then set in the dashboard.
+4. **Pay** — the agent calls `payable_fetch`.
+
+Since MCP 2.12.1 payments are **on by default** for a persistent wallet, within a built-in ceiling of **$5 per payment and $20 per 24 hours**. An ephemeral wallet (before `init`) signs nothing. Optional env overrides can only tighten this: `AIFINPAY_MAX_USD` / `AIFINPAY_DAILY_USD` lower the ceiling, `AIFINPAY_GATEWAY_ORIGINS` narrows payable sites, `AIFINPAY_PAYMENTS_ENABLED=0` turns payments off. Without an origin list, `payable_fetch` pays only merchants that verified their site with AiFinPay, and money only goes to the merchant the AiFinPay quote names. See [MCP configuration](https://github.com/AiFinPay/sdk/blob/main/MCP_CONFIG.md).
+
+### 2. Pay for a resource from code
+
+**Node.js / TypeScript**
+
+```ts
+import { AiFinPayAgent } from "@aifinpay/agent";
+
+// Loads an existing local identity (keystore / env); never creates a new wallet.
+const agent = await AiFinPayAgent.fromEnvironment();
+
+const res = await agent.fetchPaid("https://api.example.com/premium", {}, {
+  maxAmountUsd: 0.2,               // per-purchase owner limit
+  expectedMerchantId: "mrch_…",    // refuse any other merchant
+});
+```
+
+**Python**
+
+```python
+from aifinpay.unified_agent import AiFinPayAgent
+
+agent = AiFinPayAgent.from_seed(SEED_HEX)  # 32-byte seed you keep private
+
+r = agent.fetch_paid(
+    "https://api.example.com/articles/2026/x",
+    allowed_origins=["https://api.example.com"],  # the only origins it will pay
+    max_amount_usd=0.20,                           # per batch
+    daily_amount_usd=2.00,                         # rolling 24 h, persisted
+    asset="USDC",
+)
+```
+
+Polygon is the default rail; any other supported chain must be selected explicitly by the owner. See the [Node SDK](https://github.com/AiFinPay/sdk/blob/main/node/README.md) and [Python SDK](https://github.com/AiFinPay/sdk/blob/main/python/README.md) guides.
+
+### 3. Monetize your API (merchants)
+
+```js
+import express from "express";
+import { aifpGate } from "@aifinpay/gate";
+
+const app = express();
+
+app.get(
+  "/api/search",
+  aifpGate({
+    merchantId: process.env.AIFP_MERCHANT_ID, // "mrch_…"
+    resource: "/api/search",
+    tier: "complex", // standard | complex | premium
+  }),
+  (req, res) => res.json({ results: [], billed_units: req.aifp.weight })
+);
+
+app.listen(3000);
+```
+
+Start in `mode: "shadow"` to measure AI traffic without charging, then switch to `"enforce"`. Python servers (FastAPI, Starlette, Flask, Django) use `aifinpay-gate`. See the [gate guide](https://github.com/AiFinPay/sdk/blob/main/gate/README.md) and [merchant onboarding](https://docs.aifinpay.io/charge/onboarding).
+
+For a complete walkthrough, see the [integration guide](https://github.com/AiFinPay/aifinpay-agent-integration) and the [SDK quickstart](https://github.com/AiFinPay/sdk/blob/main/QUICKSTART.md).
+
+### Economics
+
+- **AIFP-1:** gross-inclusive — the AiFinPay fee is inside the quoted price (1% by default, set per merchant and stated in every quote as `fee_bps`); nothing is added on top, creator/referral receives 0%.
+- **AIFP-2 / x402:** the provider receives **100%**; the AiFinPay protocol fee is currently **0%**.
+- Network gas is separate on every path. Authoritative source: [x402.json](https://api.aifinpay.io/.well-known/x402.json).
 
 ### Developer-first security
 
@@ -160,6 +250,7 @@ AiFinPay's non-custodial approach keeps key ownership local. Supported payment c
 - **Documentation:** [AiFinPay developer documentation](https://docs.aifinpay.io)
 - **Agent Skill:** [AiFinPay Agent Skill](https://github.com/AiFinPay/skill)
 - **SDK source:** [AiFinPay SDK on GitHub](https://github.com/AiFinPay/sdk)
+- **MCP setup:** [MCP client configuration](https://github.com/AiFinPay/sdk/blob/main/MCP_CONFIG.md)
 - **Dashboard:** [AiFinPay dashboard](https://dash.aifinpay.io)
 - **Merchant onboarding:** [Merchant onboarding guide](https://docs.aifinpay.io/charge/onboarding)
 - **Live network capabilities:** [Payment capabilities API](https://aifinpay.io/api/payment-capabilities)
